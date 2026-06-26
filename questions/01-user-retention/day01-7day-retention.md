@@ -16,6 +16,8 @@
 
 ## 数据集说明
 
+> 可运行数据集见 [`data/`](data/) 目录，一键闭环：`python run.py`
+
 ### 表：`dim_user`（用户维表）
 
 | 字段 | 类型 | 说明 |
@@ -158,3 +160,40 @@ ORDER BY register_date;
 - D7 留存分母要不要排除注册当天活跃？（口径一致即可，通常 D0 不算「留存」）  
 - 如何处理时区？（统一 UTC 或业务时区，注册日与活跃日同一规则）  
 - 活跃定义从 `app_launch` 改成「有效行为 ≥30s」，指标变化如何解读？
+
+---
+
+## 本地运行（闭环）
+
+```bash
+cd questions/01-user-retention
+python run.py
+```
+
+**文件说明：**
+
+| 文件 | 作用 |
+|------|------|
+| `data/01_ddl.sql` | 建表 |
+| `data/02_seed.sql` | 模拟数据（20 用户 + 26 条活跃记录） |
+| `data/03_solution_sqlite.sql` | SQLite 解题 SQL |
+| `data/03_solution_mysql.sql` | MySQL 解题 SQL |
+| `data/expected_output.txt` | 预期结果 |
+| `run.py` | 建库 → 灌数 → 查询 → 打印结果 |
+
+**预期输出（节选）：**
+
+```
+register_date | register_uv | d1_retained_uv | d1_retention_rate | d7_retained_uv | d7_retention_rate
+2024-06-01    | 4           | 2              | 0.5               | 2              | 0.5
+2024-06-06    | 2           | 1              | 0.5               | 0              | 0.0    ← 周末 cohort D7 偏低
+2024-06-07    | 3           | 3              | 1.0               | 0              | 0.0    ← D7 观测日未到
+```
+
+**MySQL 手动运行：**
+
+```bash
+mysql -u root -p your_db < data/01_ddl.sql
+mysql -u root -p your_db < data/02_seed.sql
+mysql -u root -p your_db < data/03_solution_mysql.sql
+```
